@@ -1,0 +1,11 @@
+{
+  "id": "assay_test",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "Test problem: the triangle has first Zagreb index 12. (Lean: ChemLean.AssayTest; disproof = proof of its negation, not yet accepted)",
+  "params": {
+    "statement": "AssayTest"
+  },
+  "status": "test",
+  "source": "Assay pipeline test"
+}

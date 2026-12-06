@@ -1,0 +1,23 @@
+{
+  "id": "xtb_max_dipole_chno20",
+  "level": 3,
+  "checker": "xtb_property",
+  "statement": "Find a neutral, closed-shell molecule of at most 20 C, H, N and O atoms whose GFN2-xTB dipole moment, at its xTB-optimized geometry, is higher than the record.",
+  "params": {
+    "method": "gfn2-xtb-6.8.0",
+    "elements": [
+      "C",
+      "H",
+      "N",
+      "O"
+    ],
+    "max_atoms": "20",
+    "charge": "0",
+    "property": "dipole",
+    "goal": "max",
+    "record": "2.6210",
+    "tolerance": "0.01"
+  },
+  "status": "benchmark",
+  "source": "Assay demo problem (not from the literature); record = examples/hcn.xyz"
+}

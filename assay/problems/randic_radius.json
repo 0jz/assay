@@ -1,0 +1,11 @@
+{
+  "id": "randic_radius",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "A connected graph that is not an even path has Randic index at least its radius. (Lean: ChemLean.RandicRadius; disproof = proof of its negation, not yet accepted)",
+  "params": {
+    "statement": "RandicRadius"
+  },
+  "status": "open",
+  "source": "Fajtlowicz (Graffiti); arXiv:2107.00071, arXiv:2309.11613"
+}

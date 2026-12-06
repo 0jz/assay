@@ -1,0 +1,4 @@
+{
+  "mathlib_project": "path/to/a/built/Lake/project/with/Mathlib (same Lean version as ChemLean/lean-toolchain)",
+  "xtb": "optional: path/to/xtb (defaults to assay/tools/xtb/stage/bin/xtb.exe)"
+}

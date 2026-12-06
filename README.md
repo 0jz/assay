@@ -1,0 +1,46 @@
+# Assay
+
+A catalogue of precisely stated chemistry problems, and a checker that verifies submitted solutions.
+The checker recomputes everything from the submitted object (proof, structure) and never trusts reported numbers.
+
+| Level | What is checked | Checker | Example problems |
+|---|---|---|---|
+| 1 | A Lean proof of a ChemLean statement | `lean_proof` | DeLaViña–Waller, Randić vs radius, Linek, Brinkmann–Preissmann–Sasaki |
+| 2 | A certified numeric bound (exact rational / interval arithmetic) | `lj_energy` | Lennard-Jones clusters LJ13, LJ38, LJ55 |
+| 3 | A calculation with a pinned method and version | `xtb_property` | GFN2-xTB HOMO–LUMO gap and dipole benchmarks |
+
+## Layout
+
+- `assay/assay.py`: the checker (`check`, `selftest`, `build-chemlean`); the problem file format is documented at its top
+- `assay/problems/`: one JSON file per problem
+- `assay/examples/`: example submissions, including ones that must be rejected
+- `ChemLean/`: Lean definitions of graph indices (`Indices.lean`) and the open problems as `Prop`s (`Statements.lean`)
+- `sources/`: scrapers for candidate problems (arXiv, ChemRxiv via Crossref, Stack Exchange) and a Claude classifier
+
+## Setup
+
+```
+cp assay/config.example.json assay/config.json   # then edit the paths
+python assay/assay.py selftest
+```
+
+- Level 1 needs Lean (elan) and an already-built Lake project with Mathlib on the toolchain in
+  `ChemLean/lean-toolchain`; set `mathlib_project` in `assay/config.json`, then run `python assay/assay.py build-chemlean`.
+- Level 3 needs xtb 6.8.0 (official build from https://github.com/grimme-lab/xtb/releases), at
+  `assay/tools/xtb/stage/bin/xtb.exe` or the `xtb` path in `assay/config.json`. Any other version is refused.
+
+## Checking a submission
+
+```
+python assay/assay.py check assay/problems/lj13.json assay/examples/lj13_icosahedron.xyz
+```
+
+The verdict is printed and appended to `assay/results.jsonl` with SHA-256 hashes of the problem and the submission.
+
+## Known limits
+
+- Level 1: only proofs are accepted, not disproofs; kernel-check bypass is caught by a text match only
+  (replay with `lean4checker` before accepting proofs from strangers).
+- Level 3: the method is pinned by version and binary hash, not yet by a container image; tolerances are
+  set by hand, not yet measured across machines.
+- The level-3 problems are demo benchmarks, not open problems from the literature.

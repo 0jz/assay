@@ -1,0 +1,11 @@
+{
+  "id": "linek_trees",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "All but finitely many positive integers are the Merrifield-Simmons index of some tree. (Lean: ChemLean.LinekTrees; disproof = proof of its negation, not yet accepted)",
+  "params": {
+    "statement": "LinekTrees"
+  },
+  "status": "open",
+  "source": "Linek; arXiv:2311.15334"
+}

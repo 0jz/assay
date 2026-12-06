@@ -1,0 +1,13 @@
+{
+  "id": "lj13",
+  "level": 2,
+  "checker": "lj_energy",
+  "statement": "Find positions for 13 atoms whose Lennard-Jones energy (epsilon = sigma = 1) is lower than -44.326801.",
+  "params": {
+    "n": "13",
+    "record": "-44.326801",
+    "tolerance": "0.000001"
+  },
+  "status": "open",
+  "source": "Cambridge Cluster Database, putative global minimum (https://doye.chem.ox.ac.uk/jon/structures/LJ.html)"
+}

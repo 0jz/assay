@@ -1,0 +1,11 @@
+{
+  "id": "bps_total_coloring",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "Every cubic graph of girth at least 5 has a total colouring with 4 colours. (Lean: ChemLean.BrinkmannPreissmannSasaki; disproof = proof of its negation, not yet accepted)",
+  "params": {
+    "statement": "BrinkmannPreissmannSasaki"
+  },
+  "status": "open",
+  "source": "Brinkmann, Preissmann & Sasaki (2015); arXiv:2403.16310"
+}

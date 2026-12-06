@@ -1,0 +1,11 @@
+{
+  "id": "delavina_waller",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "A connected graph with diameter d > 2 on 2d+1 vertices has Wiener index at most that of the cycle C_{2d+1}. (Lean: ChemLean.DeLaVinaWaller; disproof = proof of its negation, not yet accepted)",
+  "params": {
+    "statement": "DeLaVinaWaller"
+  },
+  "status": "open",
+  "source": "DeLaVina & Waller (2008); partial results arXiv:2605.24855"
+}
