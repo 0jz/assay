@@ -37,6 +37,15 @@ python assay/assay.py check assay/problems/lj13.json assay/examples/lj13_icosahe
 
 The verdict is printed and appended to `assay/results.jsonl` with SHA-256 hashes of the problem and the submission.
 
+## Data sources and licenses
+
+`sources/problems.jsonl` and `sources/lean_candidates.jsonl` are scraped metadata; every record keeps its source URL.
+
+- Stack Exchange questions (chemistry.stackexchange.com, mattermodeling.stackexchange.com): user contributions
+  licensed under CC BY-SA 4.0; credit goes to the authors at each record's `url`.
+- arXiv titles and abstracts: arXiv metadata, released under CC0.
+- ChemRxiv records: metadata from the Crossref API; the linked preprints keep their own licenses.
+
 ## Known limits
 
 - Level 1: only proofs are accepted, not disproofs; kernel-check bypass is caught by a text match only
