@@ -37,6 +37,10 @@ python assay/assay.py check assay/problems/lj13.json assay/examples/lj13_icosahe
 
 The verdict is printed and appended to `assay/results.jsonl` with SHA-256 hashes of the problem and the submission.
 
+## License
+
+Code and Lean files: MIT (see `LICENSE`). The scraped data keeps the licenses below.
+
 ## Data sources and licenses
 
 `sources/problems.jsonl` and `sources/lean_candidates.jsonl` are scraped metadata; every record keeps its source URL.
