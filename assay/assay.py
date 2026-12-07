@@ -100,7 +100,7 @@ CONFIG = json.loads(_config_file.read_text(encoding="utf-8")) if _config_file.ex
 MATHLIB_PROJECT = Path(os.environ.get("ASSAY_MATHLIB_PROJECT") or CONFIG.get("mathlib_project") or "")
 CHEMLEAN = Path(__file__).resolve().parent.parent / "ChemLean"
 CHEMLEAN_BUILD = CHEMLEAN / ".build"
-CHEMLEAN_MODULES = ["Indices", "Compute", "Statements"]  # in dependency order
+CHEMLEAN_MODULES = ["Problem", "Indices", "Compute", "Statements"]  # in dependency order
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 

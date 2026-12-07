@@ -32,6 +32,22 @@ python assay/assay.py selftest
 - Level 3 needs xtb 6.8.0 (official build from https://github.com/grimme-lab/xtb/releases), at
   `assay/tools/xtb/stage/bin/xtb.exe` or the `xtb` path in `assay/config.json`. Any other version is refused.
 
+## Inside Lean
+
+ChemLean is a Lean library, and `ChemLean/ChemLean/Problem.lean` adds Assay's commands to Lean:
+
+```lean
+/-- Docstring with the statement's history. -/
+assay_problem DeLaVinaWaller status "open" refs "arXiv:2605.24855" := ∀ d ..., ...
+
+#assay_problems                         -- list problems, status and references
+#assay_check DeLaVinaWaller with myProof  -- proves / disproves / invalid, with the axioms used
+```
+
+`#assay_check` gives the same verdict as `assay.py check` while a proof is being written
+(`assay/examples/assay_check_demo.lean`). The verdict that counts is still `assay.py check`'s, which compiles the
+submission in a fresh process.
+
 ## Checking a submission
 
 ```
