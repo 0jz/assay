@@ -125,7 +125,7 @@ theorem connected_iff_ball [NeZero n] : G.Connected ↔ ∀ u v, v ∈ ball G u 
   exact ⟨fun h => h.1, fun h => ⟨h, inferInstance⟩⟩
 
 theorem diam_eq_cdiam (h : G.Connected) : G.diam = cdiam G := by
-  haveI : Nonempty (Fin n) := h.nonempty
+  have : Nonempty (Fin n) := h.nonempty
   apply le_antisymm
   · obtain ⟨u, v, huv⟩ := SimpleGraph.exists_dist_eq_diam (G := G)
     rw [← huv, dist_eq_cdist]

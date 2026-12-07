@@ -27,8 +27,17 @@ cp assay/config.example.json assay/config.json   # then edit the paths
 python assay/assay.py selftest
 ```
 
-- Level 1 needs Lean (elan) and an already-built Lake project with Mathlib on the toolchain in
-  `ChemLean/lean-toolchain`; set `mathlib_project` in `assay/config.json`, then run `python assay/assay.py build-chemlean`.
+- Level 1 needs Lean (elan). `ChemLean/` is a Lake package that requires Mathlib:
+  ```
+  cd ChemLean
+  lake exe cache get   # prebuilt Mathlib, several GB
+  lake build
+  ```
+  Then set `mathlib_project` in `assay/config.json` to the `ChemLean` folder (any built Lake project with Mathlib
+  on the same toolchain also works) and run `python assay/assay.py build-chemlean`. Open the `ChemLean` folder
+  in VS Code with the Lean 4 extension to get `#assay_check` verdicts in the editor.
+  On Windows, clone the repository to a short path (such as `C:\srcssay`): Mathlib's files exceed the
+  260-character path limit under deep folders.
 - Level 3 needs xtb 6.8.0 (official build from https://github.com/grimme-lab/xtb/releases), at
   `assay/tools/xtb/stage/bin/xtb.exe` or the `xtb` path in `assay/config.json`. Any other version is refused.
 

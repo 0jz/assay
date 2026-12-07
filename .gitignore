@@ -4,3 +4,5 @@ assay/tools/
 assay/config.json
 assay/results.jsonl
 sources/classified.jsonl
+ChemLean/.lake/
+ChemLean/lake.log
