@@ -100,7 +100,7 @@ CONFIG = json.loads(_config_file.read_text(encoding="utf-8")) if _config_file.ex
 MATHLIB_PROJECT = Path(os.environ.get("ASSAY_MATHLIB_PROJECT") or CONFIG.get("mathlib_project") or "")
 CHEMLEAN = Path(__file__).resolve().parent.parent / "ChemLean"
 CHEMLEAN_BUILD = CHEMLEAN / ".build"
-CHEMLEAN_MODULES = ["Indices", "Statements"]  # in dependency order
+CHEMLEAN_MODULES = ["Indices", "Compute", "Statements"]  # in dependency order
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -147,25 +147,35 @@ def check_lean_proof(params, submission_text):
         r = run_lean(tmp / "AssaySubmission.lean", olean=tmp / "AssaySubmission.olean", root=tmp, extra_path=tmp)
         if r.returncode != 0:
             return {"verdict": "invalid", "reason": "submission does not compile", "lean_output": (r.stdout + r.stderr)[-2000:]}
+        # A solution proves the statement (line 3) or its negation, a disproof (line 4). Both are tried in one
+        # Lean run, since loading Mathlib dominates the time; the line of each error says which one failed.
         (tmp / "AssayCheck.lean").write_text(
             "import ChemLean.Statements\nimport AssaySubmission\n"
-            f"theorem assay_check : _root_.ChemLean.{statement} := _root_.Assay.solution\n"
-            "#print axioms assay_check\n", encoding="utf-8", newline="\n")
+            f"theorem assay_proved : _root_.ChemLean.{statement} := _root_.Assay.solution\n"
+            f"theorem assay_disproved : ¬ _root_.ChemLean.{statement} := _root_.Assay.solution\n"
+            "#print axioms assay_proved\n#print axioms assay_disproved\n", encoding="utf-8", newline="\n")
         r = run_lean(tmp / "AssayCheck.lean", extra_path=tmp)
         out = r.stdout + r.stderr
-    if r.returncode != 0:
-        return {"verdict": "invalid", "reason": f"Assay.solution is not a proof of ChemLean.{statement}", "lean_output": out[-2000:]}
-    if "does not depend on any axioms" in out:
+    error_lines = {int(x) for x in re.findall(r"AssayCheck\.lean:(\d+):\d+: error", out)}
+    if error_lines - {3, 4} or (r.returncode != 0 and not error_lines):
+        return {"verdict": "invalid", "reason": "check file failed", "lean_output": out[-2000:]}
+    ok = [v for line, v in [(3, "proved"), (4, "disproved")] if line not in error_lines]
+    if len(ok) != 1:
+        return {"verdict": "invalid", "reason": f"Assay.solution proves neither ChemLean.{statement} nor its negation",
+                "lean_output": out[-2000:]}
+    verdict = ok[0]
+    name = f"assay_{verdict}"
+    if f"'{name}' does not depend on any axioms" in out:
         axioms = set()
     else:
-        m = re.search(r"depends on axioms: \[([^\]]*)\]", out)
+        m = re.search(rf"'{name}' depends on axioms: \[([^\]]*)\]", out)
         if not m:
             return {"verdict": "invalid", "reason": "could not read the axiom report", "lean_output": out[-2000:]}
         axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
     extra = axioms - ALLOWED_AXIOMS
     if extra:
         return {"verdict": "invalid", "reason": f"uses disallowed axioms: {sorted(extra)}"}
-    return {"verdict": "proved", "statement": f"ChemLean.{statement}", "axioms": sorted(axioms)}
+    return {"verdict": verdict, "statement": f"ChemLean.{statement}", "axioms": sorted(axioms)}
 
 
 # ---------- level 3: pinned xTB calculation ----------

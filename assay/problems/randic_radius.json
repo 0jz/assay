@@ -2,7 +2,7 @@
   "id": "randic_radius",
   "level": 1,
   "checker": "lean_proof",
-  "statement": "A connected graph that is not an even path has Randic index at least its radius. (Lean: ChemLean.RandicRadius; disproof = proof of its negation, not yet accepted)",
+  "statement": "A connected graph that is not an even path has Randic index at least its radius. (Lean: ChemLean.RandicRadius; a proof of its negation counts as a disproof)",
   "params": {
     "statement": "RandicRadius"
   },

@@ -1,0 +1,11 @@
+{
+  "id": "assay_test_false",
+  "level": 1,
+  "checker": "lean_proof",
+  "statement": "Test problem (false): every connected graph on 4 vertices has Wiener index at least 7. (Lean: ChemLean.AssayTestFalse; a proof of its negation counts as a disproof)",
+  "params": {
+    "statement": "AssayTestFalse"
+  },
+  "status": "test",
+  "source": "Assay pipeline test"
+}

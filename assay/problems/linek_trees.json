@@ -2,7 +2,7 @@
   "id": "linek_trees",
   "level": 1,
   "checker": "lean_proof",
-  "statement": "All but finitely many positive integers are the Merrifield-Simmons index of some tree. (Lean: ChemLean.LinekTrees; disproof = proof of its negation, not yet accepted)",
+  "statement": "All but finitely many positive integers are the Merrifield-Simmons index of some tree. (Lean: ChemLean.LinekTrees; a proof of its negation counts as a disproof)",
   "params": {
     "statement": "LinekTrees"
   },

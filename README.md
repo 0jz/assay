@@ -5,7 +5,7 @@ The checker recomputes everything from the submitted object (proof, structure) a
 
 | Level | What is checked | Checker | Example problems |
 |---|---|---|---|
-| 1 | A Lean proof of a ChemLean statement | `lean_proof` | DeLaViña–Waller, Randić vs radius, Linek, Brinkmann–Preissmann–Sasaki |
+| 1 | A Lean proof of a ChemLean statement, or of its negation (a disproof) | `lean_proof` | DeLaViña–Waller, Randić vs radius, Linek, Brinkmann–Preissmann–Sasaki |
 | 2 | A certified numeric bound (exact rational / interval arithmetic) | `lj_energy` | Lennard-Jones clusters LJ13, LJ38, LJ55 |
 | 3 | A calculation with a pinned method and version | `xtb_property` | GFN2-xTB HOMO–LUMO gap and dipole benchmarks |
 
@@ -14,7 +14,10 @@ The checker recomputes everything from the submitted object (proof, structure) a
 - `assay/assay.py`: the checker (`check`, `selftest`, `build-chemlean`); the problem file format is documented at its top
 - `assay/problems/`: one JSON file per problem
 - `assay/examples/`: example submissions, including ones that must be rejected
-- `ChemLean/`: Lean definitions of graph indices (`Indices.lean`) and the open problems as `Prop`s (`Statements.lean`)
+- `ChemLean/`: Lean definitions of graph indices (`Indices.lean`), computable distance, Wiener index, diameter and
+  connectivity with proofs that they equal Mathlib's definitions (`Compute.lean`), and the open problems as `Prop`s
+  (`Statements.lean`). A counterexample on a small concrete graph can be checked with `decide +kernel`; see
+  `assay/examples/assay_test_false_disproof.lean`.
 - `sources/`: scrapers for candidate problems (arXiv, ChemRxiv via Crossref, Stack Exchange) and a Claude classifier
 
 ## Setup
@@ -52,8 +55,9 @@ Code and Lean files: MIT (see `LICENSE`). The scraped data keeps the licenses be
 
 ## Known limits
 
-- Level 1: only proofs are accepted, not disproofs; kernel-check bypass is caught by a text match only
-  (replay with `lean4checker` before accepting proofs from strangers).
+- Level 1: kernel-check bypass is caught by a text match only (replay with `lean4checker` before accepting
+  proofs from strangers). Counterexamples are evaluated by the Lean kernel, which is slow; only a 4-vertex
+  counterexample has been tested so far. A check takes minutes, mostly spent loading Mathlib.
 - Level 3: the method is pinned by version and binary hash, not yet by a container image; tolerances are
   set by hand, not yet measured across machines.
 - The level-3 problems are demo benchmarks, not open problems from the literature.

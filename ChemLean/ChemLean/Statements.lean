@@ -1,4 +1,5 @@
 import ChemLean.Indices
+import ChemLean.Compute
 
 /-!
 # Open problems of chemical graph theory, stated as `Prop`s
@@ -7,7 +8,9 @@ Each problem is a `def ... : Prop`, not a `theorem ... := sorry`, so a solution 
 Assay checks a submission by elaborating `theorem assay_check : ChemLean.X := Assay.solution`
 against these definitions and inspecting its axioms.
 
-A disproof is a proof of `¬ ChemLean.X`.
+A disproof is a proof of `¬ ChemLean.X`. For a concrete counterexample graph, rewrite with the lemmas in
+`ChemLean.Compute` (`wienerIndex_eq_cwiener`, `diam_eq_cdiam`, `connected_iff_ball`) and finish with
+`decide +kernel`.
 -/
 
 namespace ChemLean
@@ -45,5 +48,10 @@ def BrinkmannPreissmannSasaki : Prop :=
 /-- Test problem for the Assay pipeline (not research): the triangle has `M₁ = 3 · 2² = 12`. -/
 def AssayTest : Prop :=
   firstZagreb (⊤ : SimpleGraph (Fin 3)) = 12
+
+/-- Test problem for disproofs (not research, and false): every connected graph on 4 vertices has
+Wiener index at least 7. The complete graph `K₄` is a counterexample with Wiener index 6. -/
+def AssayTestFalse : Prop :=
+  ∀ G : SimpleGraph (Fin 4), G.Connected → 7 ≤ wienerIndex G
 
 end ChemLean
