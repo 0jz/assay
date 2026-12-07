@@ -53,6 +53,17 @@ assay_problem DeLaVinaWaller status "open" refs "arXiv:2605.24855" := ∀ d ...,
 #assay_check DeLaVinaWaller with myProof  -- proves / disproves / invalid, with the axioms used
 ```
 
+Molecules are written in SMILES and become ordinary Lean data (`ChemLean/ChemLean/Molecule.lean`):
+
+```lean
+#smiles "[O-][N+](=O)C"                       -- CH3NO2, charge 0, 4 atoms, 3 bonds, valence ok
+example : (smiles% "C1=CC=CC=C1").valid = true := by decide
+example : wienerIndex (smiles% "CCCC").graph = 10 := by rw [wienerIndex_eq_fwiener]; decide +kernel
+```
+
+`valid` checks that every atom is closed-shell and, in periods 1–2, within its octet. Aromatic lowercase SMILES
+is not parsed yet: write the Kekulé form. Demo: `assay/examples/molecule_demo.lean`.
+
 `#assay_check` gives the same verdict as `assay.py check` while a proof is being written
 (`assay/examples/assay_check_demo.lean`). The verdict that counts is still `assay.py check`'s, which compiles the
 submission in a fresh process.
