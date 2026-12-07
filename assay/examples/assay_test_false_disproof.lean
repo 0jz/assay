@@ -8,10 +8,10 @@ open ChemLean
 theorem solution : ¬ ChemLean.AssayTestFalse := by
   intro h
   have hc : (⊤ : SimpleGraph (Fin 4)).Connected := by
-    rw [connected_iff_ball]
+    rw [connected_iff_ballMask]
     decide +kernel
   have hw := h ⊤ hc
-  rw [wienerIndex_eq_cwiener] at hw
+  rw [wienerIndex_eq_fwiener] at hw
   revert hw
   decide +kernel
 

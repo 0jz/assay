@@ -9,7 +9,7 @@ Assay checks a submission by elaborating `theorem assay_check : ChemLean.X := As
 against these definitions and inspecting its axioms.
 
 A disproof is a proof of `¬ ChemLean.X`. For a concrete counterexample graph, rewrite with the lemmas in
-`ChemLean.Compute` (`wienerIndex_eq_cwiener`, `diam_eq_cdiam`, `connected_iff_ball`) and finish with
+`ChemLean.Compute` (`wienerIndex_eq_fwiener`, `diam_eq_fdiam`, `connected_iff_ballMask`) and finish with
 `decide +kernel`.
 -/
 

@@ -15,7 +15,7 @@ The checker recomputes everything from the submitted object (proof, structure) a
 - `assay/problems/`: one JSON file per problem
 - `assay/examples/`: example submissions, including ones that must be rejected
 - `ChemLean/`: Lean definitions of graph indices (`Indices.lean`), computable distance, Wiener index, diameter and
-  connectivity with proofs that they equal Mathlib's definitions (`Compute.lean`), and the open problems as `Prop`s
+  connectivity (on bitmasks, fast enough for about 40 vertices) with proofs that they equal Mathlib's definitions (`Compute.lean`), and the open problems as `Prop`s
   (`Statements.lean`). A counterexample on a small concrete graph can be checked with `decide +kernel`; see
   `assay/examples/assay_test_false_disproof.lean`.
 - `sources/`: scrapers for candidate problems (arXiv, ChemRxiv via Crossref, Stack Exchange) and a Claude classifier
@@ -56,9 +56,9 @@ Code and Lean files: MIT (see `LICENSE`). The scraped data keeps the licenses be
 ## Known limits
 
 - Level 1: kernel-check bypass is caught by a text match only (replay with `lean4checker` before accepting
-  proofs from strangers). Counterexamples are evaluated by the Lean kernel, which is slow: computing a Wiener
-  index or diameter took 6 s at 7 vertices, 29 s at 10 and 68 s at 12 (cycle graphs), growing roughly like
-  n^4.6, so graphs much past 14 vertices are impractical. Each check also spends about a minute loading Mathlib.
+  proofs from strangers). Counterexamples are evaluated by the Lean kernel with bitmask breadth-first search:
+  a Wiener index took 10 s at 30 vertices and 35 s at 40 (cycles), 59 s for K₄₀; a diameter 28 s at 40.
+  Past about 50 vertices, expect several minutes, and `set_option maxHeartbeats` may need raising. Each check also spends about a minute loading Mathlib.
 - Level 3: the method is pinned by version and binary hash, not yet by a container image; tolerances are
   set by hand, not yet measured across machines.
 - The level-3 problems are demo benchmarks, not open problems from the literature.

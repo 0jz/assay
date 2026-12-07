@@ -8,9 +8,11 @@ Here distance is computed by breadth-first expansion (`ball`), and each computab
 equal to the Mathlib definition. A counterexample on a concrete graph can then be checked with
 `decide +kernel` (kernel-checked, no extra axioms).
 
-Kernel evaluation is slow and grows roughly like n^4.6. Measured on cycle graphs (one `decide +kernel`
-check each): Wiener index 5.7 s at 7 vertices, 10 s at 8, 29 s at 10, 68 s at 12; diameter about the
-same; connectivity 0.6 s to 4.4 s.
+Two versions: `ball`/`cdist` on `Finset`s (simple, slow: 68 s for a Wiener index at 12 vertices) and
+`ballMask`/`fdist` on bitmasks (`|||` and `testBit` run on the kernel's built-in big-number arithmetic).
+Use the bitmask lemmas `wienerIndex_eq_fwiener`, `diam_eq_fdiam`, `connected_iff_ballMask` for counterexamples.
+Measured with `decide +kernel` (one check each): Wiener index of the cycle 5 s at 12 vertices, under 7 s at
+20, 10 s at 30, 35 s at 40; of the complete graph K₄₀ 59 s; diameter of the 40-cycle 28 s.
 -/
 
 namespace ChemLean
@@ -132,5 +134,101 @@ theorem diam_eq_cdiam (h : G.Connected) : G.diam = cdiam G := by
     rintro ⟨u, v⟩ -
     rw [← dist_eq_cdist]
     exact dist_le_diam ((connected_iff_ediam_ne_top (G := G)).1 h)
+
+/-! ## Bitmask breadth-first search
+
+A vertex set is a natural number whose bit `v` is set when `v` is in the set. The kernel evaluates
+`|||` and `testBit` on natural numbers with built-in big-number arithmetic, so this is much faster under
+`decide +kernel` than `ball`, which unfolds `Finset` through lists and quotients. -/
+
+theorem testBit_foldr_or {α : Type*} (p : α → Prop) [DecidablePred p] (f : α → ℕ) (init i : ℕ)
+    (l : List α) :
+    (l.foldr (fun a acc => if p a then acc ||| f a else acc) init).testBit i = true ↔
+      init.testBit i = true ∨ ∃ a ∈ l, p a ∧ (f a).testBit i = true := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.foldr_cons, List.mem_cons]
+    split_ifs with h
+    · rw [Nat.testBit_or, Bool.or_eq_true, ih]
+      constructor
+      · rintro ((h1 | ⟨b, hb, hpb, hfb⟩) | h2)
+        · exact Or.inl h1
+        · exact Or.inr ⟨b, Or.inr hb, hpb, hfb⟩
+        · exact Or.inr ⟨a, Or.inl rfl, h, h2⟩
+      · rintro (h1 | ⟨b, rfl | hb, hpb, hfb⟩)
+        · exact Or.inl (Or.inl h1)
+        · exact Or.inr hfb
+        · exact Or.inl (Or.inr ⟨b, hb, hpb, hfb⟩)
+    · rw [ih]
+      constructor
+      · rintro (h1 | ⟨b, hb, hpb, hfb⟩)
+        · exact Or.inl h1
+        · exact Or.inr ⟨b, Or.inr hb, hpb, hfb⟩
+      · rintro (h1 | ⟨b, rfl | hb, hpb, hfb⟩)
+        · exact Or.inl h1
+        · exact absurd hpb h
+        · exact Or.inr ⟨b, hb, hpb, hfb⟩
+
+variable {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+
+/-- The neighbours of `w`, as a bitmask. -/
+def nbrMask (w : Fin n) : ℕ :=
+  (List.finRange n).foldr (fun v acc => if G.Adj w v then acc ||| 1 <<< v.val else acc) 0
+
+/-- One breadth-first step: add the neighbours of every vertex in `b`. -/
+def stepMask (b : ℕ) : ℕ :=
+  (List.finRange n).foldr (fun w acc => if b.testBit w.val then acc ||| nbrMask G w else acc) b
+
+/-- `ball G u k` as a bitmask (`testBit_ballMask`). -/
+def ballMask (u : Fin n) : ℕ → ℕ
+  | 0 => 1 <<< u.val
+  | k + 1 => stepMask G (ballMask u k)
+
+/-- Fast `cdist` (`fdist_eq_cdist`). -/
+def fdist (u v : Fin n) : ℕ :=
+  if (ballMask G u n).testBit v.val then
+    ((range n).filter (fun k => (ballMask G u k).testBit v.val = false)).card
+  else 0
+
+/-- Fast `cwiener` (`wienerIndex_eq_fwiener`). -/
+def fwiener : ℕ :=
+  (∑ u, ∑ v, fdist G u v) / 2
+
+/-- Fast `cdiam` (`diam_eq_fdiam`). -/
+def fdiam : ℕ :=
+  univ.sup (fun u => univ.sup (fun v => fdist G u v))
+
+variable {G}
+
+theorem testBit_nbrMask (w v : Fin n) : (nbrMask G w).testBit v.val = true ↔ G.Adj w v := by
+  unfold nbrMask
+  rw [testBit_foldr_or]
+  simp only [Nat.zero_testBit, Bool.false_eq_true, false_or, List.mem_finRange, true_and,
+    Nat.one_shiftLeft, Nat.testBit_two_pow, decide_eq_true_eq, Fin.val_inj]
+  exact ⟨fun ⟨a, h, e⟩ => e ▸ h, fun h => ⟨v, h, rfl⟩⟩
+
+theorem testBit_ballMask (u v : Fin n) (k : ℕ) :
+    (ballMask G u k).testBit v.val = true ↔ v ∈ ball G u k := by
+  induction k generalizing v with
+  | zero => simp [ballMask, ball, Nat.one_shiftLeft, Nat.testBit_two_pow, Fin.val_inj, eq_comm]
+  | succ k ih =>
+    simp only [ballMask, stepMask, ball, mem_union, mem_filter, mem_univ, true_and]
+    rw [testBit_foldr_or, ih]
+    simp only [List.mem_finRange, true_and, ih, testBit_nbrMask]
+
+theorem fdist_eq_cdist (u v : Fin n) : fdist G u v = cdist G u v := by
+  simp only [fdist, cdist, testBit_ballMask, Bool.eq_false_iff, ne_eq, testBit_ballMask]
+
+theorem wienerIndex_eq_fwiener : wienerIndex G = fwiener G := by
+  simp only [wienerIndex_eq_cwiener, cwiener, fwiener, fdist_eq_cdist]
+
+theorem diam_eq_fdiam (h : G.Connected) : G.diam = fdiam G := by
+  rw [diam_eq_cdiam h, cdiam, fdiam, ← univ_product_univ, sup_product_left]
+  simp only [fdist_eq_cdist]
+
+theorem connected_iff_ballMask [NeZero n] :
+    G.Connected ↔ ∀ u v : Fin n, (ballMask G u n).testBit v.val = true := by
+  simp only [connected_iff_ball, testBit_ballMask]
 
 end ChemLean
