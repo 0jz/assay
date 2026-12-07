@@ -8,7 +8,9 @@ Here distance is computed by breadth-first expansion (`ball`), and each computab
 equal to the Mathlib definition. A counterexample on a concrete graph can then be checked with
 `decide +kernel` (kernel-checked, no extra axioms).
 
-Kernel evaluation is slow; the largest graph tested so far has 4 vertices.
+Kernel evaluation is slow and grows roughly like n^4.6. Measured on cycle graphs (one `decide +kernel`
+check each): Wiener index 5.7 s at 7 vertices, 10 s at 8, 29 s at 10, 68 s at 12; diameter about the
+same; connectivity 0.6 s to 4.4 s.
 -/
 
 namespace ChemLean

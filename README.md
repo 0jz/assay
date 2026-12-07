@@ -56,8 +56,9 @@ Code and Lean files: MIT (see `LICENSE`). The scraped data keeps the licenses be
 ## Known limits
 
 - Level 1: kernel-check bypass is caught by a text match only (replay with `lean4checker` before accepting
-  proofs from strangers). Counterexamples are evaluated by the Lean kernel, which is slow; only a 4-vertex
-  counterexample has been tested so far. A check takes minutes, mostly spent loading Mathlib.
+  proofs from strangers). Counterexamples are evaluated by the Lean kernel, which is slow: computing a Wiener
+  index or diameter took 6 s at 7 vertices, 29 s at 10 and 68 s at 12 (cycle graphs), growing roughly like
+  n^4.6, so graphs much past 14 vertices are impractical. Each check also spends about a minute loading Mathlib.
 - Level 3: the method is pinned by version and binary hash, not yet by a container image; tolerances are
   set by hand, not yet measured across machines.
 - The level-3 problems are demo benchmarks, not open problems from the literature.
