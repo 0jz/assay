@@ -9,6 +9,8 @@ The checker recomputes everything from the submitted object (proof, structure) a
 | 2 | A certified numeric bound (exact rational / interval arithmetic) | `lj_energy` | Lennard-Jones clusters LJ13, LJ38, LJ55 |
 | 3 | A calculation with a pinned method and version | `xtb_property` | GFN2-xTB HOMO–LUMO gap and dipole benchmarks |
 
+Plans for checking published (already solved) chemistry results, not only open problems: `ROADMAP.md`.
+
 ## Layout
 
 - `assay/assay.py`: the checker (`check`, `selftest`, `build-chemlean`); the problem file format is documented at its top
