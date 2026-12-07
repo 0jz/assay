@@ -61,8 +61,8 @@ example : (smiles% "C1=CC=CC=C1").valid = true := by decide
 example : wienerIndex (smiles% "CCCC").graph = 10 := by rw [wienerIndex_eq_fwiener]; decide +kernel
 ```
 
-`valid` checks that every atom is closed-shell and, in periods 1–2, within its octet. Aromatic lowercase SMILES
-is not parsed yet: write the Kekulé form. Demo: `assay/examples/molecule_demo.lean`.
+`valid` checks that every atom is closed-shell and, in periods 1–2, within its octet. Aromatic SMILES are
+converted to a Kekulé structure; aromatic N–H is written `[nH]`, as in RDKit. Demo: `assay/examples/molecule_demo.lean`.
 
 `#assay_check` gives the same verdict as `assay.py check` while a proof is being written
 (`assay/examples/assay_check_demo.lean`). The verdict that counts is still `assay.py check`'s, which compiles the

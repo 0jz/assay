@@ -12,9 +12,10 @@ an ordinary `Molecule` literal, so a statement about `smiles% "…"` is a statem
 `#smiles "CCO"` prints the formula, charge and valence check.
 
 Supported SMILES: organic-subset atoms with implicit hydrogens, bracket atoms (`[NH4+]`, `[O-]`, `[Na+]`),
-bonds `- = #`, branches, ring closures (`1`–`9`, `%nn`), and `.` between fragments. Not supported:
-aromatic lowercase atoms (write the Kekulé form, `C1=CC=CC=C1`). Stereo marks (`@`, `/`, `\`) and isotopes
-are accepted and dropped.
+bonds `- = # :`, branches, ring closures (`1`–`9`, `%nn`), `.` between fragments, and aromatic atoms
+(`c1ccccc1`, `c1cc[nH]c1`), which are converted to a Kekulé structure. As in RDKit, aromatic N, O, P and S get
+no implicit hydrogens: pyrrole is `c1cc[nH]c1`. Stereo marks (`@`, `/`, `\`) and isotopes are accepted and
+dropped.
 -/
 
 namespace ChemLean
@@ -126,9 +127,11 @@ end Molecule
 
 namespace Smiles
 
+/-- Parser state. A bond of order `0` is aromatic until `kekulize` gives it order 1 or 2. -/
 structure St where
   atoms : Array Atom := #[]
   organic : Array Bool := #[]
+  arom : Array Bool := #[]
   bonds : Array Bond := #[]
   prev : Option ℕ := none
   stack : List ℕ := []
@@ -136,21 +139,27 @@ structure St where
   rings : List (ℕ × ℕ × Option ℕ) := []
 
 def bondChar? : Char → Option ℕ
-  | '-' => some 1 | '=' => some 2 | '#' => some 3 | '/' => some 1 | '\\' => some 1 | _ => none
+  | '-' => some 1 | '=' => some 2 | '#' => some 3 | ':' => some 0 | '/' => some 1 | '\\' => some 1
+  | _ => none
 
 def digitsVal (ds : List Char) : ℕ := ds.foldl (fun n c => 10 * n + (c.toNat - '0'.toNat)) 0
 
 def St.bonded (st : St) (i j : ℕ) : Bool :=
   st.bonds.any fun b => (b.i == i && b.j == j) || (b.i == j && b.j == i)
 
-def St.addAtom (st : St) (a : Atom) (org : Bool) : Except String St := do
+/-- Order of a bond written without a symbol: aromatic between two aromatic atoms, else single. -/
+def St.implicitOrder (st : St) (i j : ℕ) : ℕ :=
+  if st.arom.getD i false && st.arom.getD j false then 0 else 1
+
+def St.addAtom (st : St) (a : Atom) (org ar : Bool) : Except String St := do
   let idx := st.atoms.size
+  let st' := { st with arom := st.arom.push ar }
   let bonds ← match st.prev, st.bond with
-    | some p, b => pure (st.bonds.push ⟨p, idx, b.getD 1⟩)
+    | some p, b => pure (st.bonds.push ⟨p, idx, b.getD (st'.implicitOrder p idx)⟩)
     | none, none => pure st.bonds
     | none, some _ => throw "bond symbol with no atom before it"
-  pure { st with atoms := st.atoms.push a, organic := st.organic.push org, bonds,
-                 prev := some idx, bond := none }
+  pure { st' with atoms := st.atoms.push a, organic := st.organic.push org, bonds,
+                  prev := some idx, bond := none }
 
 def St.ring (st : St) (d : ℕ) : Except String St := do
   let some p := st.prev | throw s!"ring closure {d} with no atom before it"
@@ -158,23 +167,28 @@ def St.ring (st : St) (d : ℕ) : Except String St := do
   | some (_, q, o) =>
     let order ← match st.bond, o with
       | some x, some y => if x == y then pure x else throw s!"ring closure {d} has two bond orders"
-      | x, y => pure ((x <|> y).getD 1)
+      | x, y => pure ((x <|> y).getD (st.implicitOrder q p))
     if q == p || st.bonded q p then throw s!"ring closure {d} joins atoms that are already bonded"
     pure { st with bonds := st.bonds.push ⟨q, p, order⟩, rings := st.rings.filter (·.1 != d),
                    bond := none }
   | none => pure { st with rings := (d, p, st.bond) :: st.rings, bond := none }
 
-/-- A bracket atom, after the `[`. -/
-def bracket (cs : List Char) : Except String (Atom × List Char) := do
+def aromaticLetters : List Char := ['b', 'c', 'n', 'o', 'p', 's']
+
+/-- A bracket atom, after the `[`: the atom, whether it is aromatic, and the rest of the input. -/
+def bracket (cs : List Char) : Except String (Atom × Bool × List Char) := do
   let cs := cs.dropWhile Char.isDigit -- isotope, dropped
-  let (sym, cs) ← match cs with
-    | a :: b :: r =>
-      if b.isLower && (Element.ofSymbol? (String.ofList [a, b])).isSome then pure (String.ofList [a, b], r)
-      else pure (String.ofList [a], b :: r)
-    | [a] => pure (String.ofList [a], [])
+  let (sym, ar, cs) ← match cs with
+    | a :: r =>
+      if aromaticLetters.contains a then pure (String.singleton a.toUpper, true, r)
+      else match r with
+        | b :: r' =>
+          if b.isLower && (Element.ofSymbol? (String.ofList [a, b])).isSome then
+            pure (String.ofList [a, b], false, r')
+          else pure (String.singleton a, false, r)
+        | [] => pure (String.singleton a, false, r)
     | [] => throw "empty bracket atom"
-  let some e := Element.ofSymbol? sym
-    | throw s!"unknown element '{sym}' (aromatic lowercase atoms need the Kekulé form)"
+  let some e := Element.ofSymbol? sym | throw s!"unknown element '{sym}'"
   let cs := cs.dropWhile (· == '@') -- chirality, dropped
   let (h, cs) := match cs with
     | 'H' :: r =>
@@ -191,7 +205,7 @@ def bracket (cs : List Char) : Except String (Atom × List Char) := do
       else (0, cs)
     | [] => (0, [])
   match cs with
-  | ']' :: r => pure (⟨e, h, q⟩, r)
+  | ']' :: r => pure (⟨e, h, q⟩, ar, r)
   | _ => throw s!"bad bracket atom [{sym}…"
 
 partial def go : List Char → St → Except String St
@@ -217,8 +231,11 @@ partial def go : List Char → St → Except String St
       if !(a.isDigit && b.isDigit) then throw "bad %nn ring number"
       go r (← st.ring (digitsVal [a, b]))
     else if c == '[' then
-      let (a, r) ← bracket cs
-      go r (← st.addAtom a false)
+      let (a, ar, r) ← bracket cs
+      go r (← st.addAtom a false ar)
+    else if aromaticLetters.contains c then
+      let some e := Element.ofSymbol? (String.singleton c.toUpper) | throw "unreachable"
+      go cs (← st.addAtom ⟨e, 0, 0⟩ true true)
     else
       let (sym, r) := match c, cs with
         | 'C', 'l' :: r => ("Cl", r)
@@ -226,9 +243,19 @@ partial def go : List Char → St → Except String St
         | _, r => (String.singleton c, r)
       let some e := (if ["B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I"].contains sym
           then Element.ofSymbol? sym else none)
-        | throw (if c.isLower then s!"aromatic atom '{c}': write the SMILES in Kekulé form"
-                 else s!"unexpected character '{c}'")
-      go r (← st.addAtom ⟨e, 0, 0⟩ true)
+        | throw s!"unexpected character '{c}'"
+      go r (← st.addAtom ⟨e, 0, 0⟩ true false)
+
+/-- A perfect matching of `free` using `edges`, by backtracking from the vertex with the fewest options. -/
+partial def perfectMatching (edges : List (ℕ × ℕ)) (free : List ℕ) : Option (List (ℕ × ℕ)) :=
+  match free with
+  | [] => some []
+  | v0 :: _ =>
+    let nbrs (v : ℕ) : List ℕ := edges.filterMap fun (a, b) =>
+      if a == v && free.contains b then some b else if b == v && free.contains a then some a else none
+    let v := (free.foldl (fun (best : ℕ × ℕ) x =>
+      let k := (nbrs x).length; if k < best.2 then (x, k) else best) (v0, (nbrs v0).length)).1
+    (nbrs v).findSome? fun w => ((perfectMatching edges ((free.erase v).erase w)).map ((v, w) :: ·))
 
 def parse (s : String) : Except String Molecule := do
   let st ← go s.toList {}
@@ -236,13 +263,29 @@ def parse (s : String) : Except String Molecule := do
   if !st.rings.isEmpty then throw s!"unclosed ring {st.rings.map (·.1)}"
   if st.bond.isSome then throw "bond symbol at the end"
   if st.atoms.isEmpty then throw "no atoms"
-  let m0 : Molecule := ⟨st.atoms.toList, st.bonds.toList⟩
-  let atoms := (st.atoms.zip st.organic).toList.mapIdx fun i (a, org) =>
-    if org then
-      let used := m0.bondValence i
-      { a with hydrogens := ((a.elem.smilesValences.find? (used ≤ ·)).map (· - used)).getD 0 }
-    else a
-  pure ⟨atoms, m0.bonds⟩
+  let bonds := st.bonds.toList
+  -- bond valence with aromatic bonds counted as single
+  let used (i : ℕ) : ℕ := (bonds.filter (fun b => b.i == i || b.j == i)).foldl
+    (fun n b => n + max b.order 1) 0
+  let atoms := (st.atoms.toList.zip (st.organic.toList.zip st.arom.toList)).mapIdx fun i (a, org, ar) =>
+    if !org then a
+    else if ar then
+      -- aromatic C and B keep one valence for the double bond; aromatic N, O, P, S get no implicit H
+      { a with hydrogens := if a.elem == .C || a.elem == .B
+          then (a.elem.smilesValences.headD 0) - used i - 1 else 0 }
+    else { a with hydrogens := ((a.elem.smilesValences.find? (used i ≤ ·)).map (· - used i)).getD 0 }
+  -- aromatic atoms whose electron count is odd with single bonds only need one double bond
+  let needs := (List.range atoms.length).filter fun i =>
+    st.arom.getD i false &&
+      let a := atoms.getD i default
+      ((a.elem.valenceElectrons : ℤ) - a.charge - used i - a.hydrogens) % 2 != 0
+  let edges := (bonds.filter fun b => b.order == 0 && needs.contains b.i && needs.contains b.j).map
+    fun b => (b.i, b.j)
+  let some mt := perfectMatching edges needs
+    | throw "aromatic system has no Kekulé structure (check [nH] and ring sizes)"
+  let inMatch (b : Bond) := mt.any fun (x, y) => (x == b.i && y == b.j) || (x == b.j && y == b.i)
+  pure ⟨atoms, bonds.map fun b =>
+    if b.order != 0 then b else { b with order := if inMatch b then 2 else 1 }⟩
 
 end Smiles
 
